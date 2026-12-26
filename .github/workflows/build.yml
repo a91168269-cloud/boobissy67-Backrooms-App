@@ -1,4 +1,4 @@
-name: Build TMLB Backrooms (APK + ZIP)
+name: Build TMLB Backrooms (Separate Windows ZIP & Android APK)
 
 on:
   push:
@@ -6,7 +6,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk-zip:
+  build-windows-zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Kivy & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install kivy pyinstaller
+
+      - name: Build Full Windows Folder
+        run: |
+          pyinstaller --onedir --windowed --name "TMLB_Backrooms" --add-data "sounds;sounds" main.py
+
+      - name: Upload Windows ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: TMLB-Backrooms-Windows-ZIP
+          path: dist/TMLB_Backrooms/
+
+  build-android-apk:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -32,11 +56,7 @@ jobs:
           python -m pip install --upgrade "pip<24.1" "setuptools<70.0" "wheel" "cython==0.29.36"
           pip install python-for-android==2024.01.21
 
-      - name: Package Source ZIP
-        run: |
-          zip -r TMLB-Backrooms-Source.zip main.py sounds
-
-      - name: Build APK with p4a
+      - name: Build Android APK
         env:
           USE_SDK_WRAPPER: "1"
         run: |
@@ -58,11 +78,8 @@ jobs:
             --sdk-dir=$ANDROID_HOME \
             --ndk-dir=$ANDROID_HOME/ndk/25.2.9519653
 
-      - name: Upload APK & ZIP
-        if: always()
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: TMLB-Backrooms-APK-and-ZIP
-          path: |
-            *.apk
-            TMLB-Backrooms-Source.zip
+          name: TMLB-Backrooms-Android-APK
+          path: "*.apk"
