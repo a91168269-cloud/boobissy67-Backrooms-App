@@ -27,22 +27,39 @@ jobs:
       - name: Install System & NDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt-get install -y zip unzip autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev patch
           sdkmanager --install "ndk;25.2.9519653"
-          pip install python-for-android "cython<3.0"
+          python -m pip install --upgrade "pip<24.1" "setuptools<70.0" "wheel" "cython==0.29.36"
+          pip install python-for-android==2024.01.21
 
       - name: Package Source ZIP
         run: |
           zip -r TMLB-Backrooms-Source.zip main.py sounds
 
       - name: Build APK with p4a
+        env:
+          USE_SDK_WRAPPER: "1"
         run: |
           mkdir -p src
           cp main.py src/
           cp -r sounds src/
-          p4a apk --private src --package=com.tmlb.backrooms --name="TMLB Backrooms" --version=1.0 --bootstrap=sdl2 --requirements=python3==3.11.9,kivy==2.3.0,pyjnius==1.6.1 --arch=arm64-v8a --orientation=landscape --permission=INTERNET --android-api=33 --ndk-api=21 --sdk-dir=$ANDROID_HOME --ndk-dir=$ANDROID_HOME/ndk/25.2.9519653
+          p4a apk \
+            --private src \
+            --package=com.tmlb.backrooms \
+            --name="TMLB Backrooms" \
+            --version=1.0 \
+            --bootstrap=sdl2 \
+            --requirements=hostpython3==3.11.6,python3==3.11.6,setuptools,pyjnius==1.6.1,kivy==2.3.0 \
+            --arch=arm64-v8a \
+            --orientation=landscape \
+            --permission=INTERNET \
+            --android-api=33 \
+            --ndk-api=21 \
+            --sdk-dir=$ANDROID_HOME \
+            --ndk-dir=$ANDROID_HOME/ndk/25.2.9519653
 
       - name: Upload APK & ZIP
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: TMLB-Backrooms-APK-and-ZIP
