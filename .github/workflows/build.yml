@@ -1,4 +1,4 @@
-name: Build TMLB Backrooms (Separate Windows ZIP & Android APK)
+name: Build TMLB Backrooms Windows ZIP
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
 jobs:
   build-windows-zip:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -21,65 +22,14 @@ jobs:
           pip install kivy pyinstaller
 
       - name: Build Full Windows Folder
+        env:
+          KIVY_GL_BACKEND: angle_sdl2
+          KIVY_NO_ARGS: "1"
         run: |
-          pyinstaller --onedir --windowed --name "TMLB_Backrooms" --add-data "sounds;sounds" main.py
+          pyinstaller --onedir --windowed --noconfirm --name "TMLB_Backrooms" --add-data "sounds;sounds" main.py
 
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@v4
         with:
           name: TMLB-Backrooms-Windows-ZIP
           path: dist/TMLB_Backrooms/
-
-  build-android-apk:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-33 build-tools;33.0.2'
-
-      - name: Install System & NDK
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y zip unzip autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev patch
-          sdkmanager --install "ndk;25.2.9519653"
-          python -m pip install --upgrade "pip<24.1" "setuptools<70.0" "wheel" "cython==0.29.36"
-          pip install python-for-android==2024.01.21
-
-      - name: Build Android APK
-        env:
-          USE_SDK_WRAPPER: "1"
-        run: |
-          mkdir -p src
-          cp main.py src/
-          cp -r sounds src/
-          p4a apk \
-            --private src \
-            --package=com.tmlb.backrooms \
-            --name="TMLB Backrooms" \
-            --version=1.0 \
-            --bootstrap=sdl2 \
-            --requirements=hostpython3==3.11.6,python3==3.11.6,setuptools,pyjnius==1.6.1,kivy==2.3.0 \
-            --arch=arm64-v8a \
-            --orientation=landscape \
-            --permission=INTERNET \
-            --android-api=33 \
-            --ndk-api=21 \
-            --sdk-dir=$ANDROID_HOME \
-            --ndk-dir=$ANDROID_HOME/ndk/25.2.9519653
-
-      - name: Upload Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TMLB-Backrooms-Android-APK
-          path: "*.apk"
